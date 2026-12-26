@@ -1,0 +1,7 @@
+streamlit==1.69.0
+numpy==2.5.5
+scikit-learn==1.10.0
+rapidfuzz==4.0.1
+onnxruntime==1.32.0
+sentencepiece==0.2.3
+huggingface-hub==2.8.0
