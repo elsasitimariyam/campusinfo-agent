@@ -1,0 +1,23 @@
+[theme]
+base = "light"
+primaryColor = "#2A3BFF"
+backgroundColor = "#F6F7FF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#10123A"
+linkColor = "#2A3BFF"
+borderColor = "#D5D9F7"
+showWidgetBorder = true
+baseRadius = "14px"
+buttonRadius = "full"
+font = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+headingFont = "Bricolage Grotesque:https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap"
+
+[theme.sidebar]
+primaryColor = "#D7F94B"
+backgroundColor = "#2A3BFF"
+secondaryBackgroundColor = "#1D2BD6"
+textColor = "#FFFFFF"
+borderColor = "#5C69FF"
+
+[client]
+toolbarMode = "viewer"
