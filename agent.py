@@ -116,7 +116,6 @@ class Profil:
     nama: str = "Mahasiswa"
     prodi: str = "informatika"
     semester: int = 5
-    ipk: float = 3.0
     minat: list = field(default_factory=list)
 
 
@@ -207,11 +206,9 @@ class CampusAgent:
         if d["prodi"] not in ("semua", profil.prodi):
             daftar.append(f"khusus prodi {d['prodi'].title()}")
         if d["sem_min"] and profil.semester < d["sem_min"]:
-            daftar.append(f"minimal semester {d['sem_min']}, Anda semester {profil.semester}")
+            daftar.append(f"minimal semester {d['sem_min']}, kamu semester {profil.semester}")
         if d["sem_max"] and profil.semester > d["sem_max"]:
-            daftar.append(f"maksimal semester {d['sem_max']}, Anda semester {profil.semester}")
-        if d["ipk_min"] and profil.ipk < d["ipk_min"]:
-            daftar.append(f"IPK minimal {d['ipk_min']:.2f}, IPK Anda {profil.ipk:.2f}".replace(".", ","))
+            daftar.append(f"maksimal semester {d['sem_max']}, kamu semester {profil.semester}")
         return daftar
 
     @staticmethod
@@ -226,13 +223,15 @@ class CampusAgent:
         ctt = []
         kendala = self.kendala(d, profil)
         if kendala:
-            ctt.append("⚠️ Belum sesuai profil Anda: " + "; ".join(kendala) + ".")
-        elif d["sem_min"] or d["sem_max"] or d["ipk_min"]:
-            dicek = ["semester"] * bool(d["sem_min"] or d["sem_max"]) + ["IPK"] * bool(d["ipk_min"])
-            ctt.append(f"✅ Syarat {' dan '.join(dicek)} terpenuhi. Periksa juga syarat lainnya.")
+            ctt.append("⚠️ Belum cocok sama profilmu: " + "; ".join(kendala) + ".")
+        elif d["sem_min"] or d["sem_max"]:
+            # IPK tidak ditanyakan di profil, jadi agent hanya mengingatkan.
+            ctt.append(f"✅ Syarat semester terpenuhi. Cek juga syarat lainnya{', termasuk IPK' * bool(d['ipk_min'])}.")
+        elif d["ipk_min"]:
+            ctt.append(f"📌 Ada syarat IPK minimal {d['ipk_min']:.2f}.".replace(".", ",", 1))
         st = self.status(d, hari_ini)
         if st == "tutup":
-            ctt.append("⏰ Periode ini sudah berakhir. Pantau pengumuman berikutnya.")
+            ctt.append("⏰ Periodenya sudah lewat. Pantau pengumuman berikutnya.")
         elif st == "akan datang":
             ctt.append(f"📅 Dimulai {(date.fromisoformat(d['mulai']) - hari_ini).days} hari lagi.")
         elif st == "berlangsung":
@@ -253,7 +252,8 @@ class CampusAgent:
         return " ".join(kal[i] for i in sorted(pilih))
 
     def _butir(self, d, profil, hari_ini, q=None, k=2):
-        return {"id": d["id"], "judul": d["judul"], "ringkasan": self.ringkas(d, q, k), "isi": d["teks"], "sumber": d["sumber"],
+        return {"id": d["id"], "judul": d["judul"], "kategori": d["kategori"],
+                "ringkasan": self.ringkas(d, q, k), "isi": d["teks"], "sumber": d["sumber"],
                 "dokumen": d["dokumen"], "tahun": d["tahun"], "catatan": self.catatan(d, profil, hari_ini)}
 
     # ---------- Pengendali: memilih tindakan ----------
@@ -265,11 +265,11 @@ class CampusAgent:
         rendah = pertanyaan.lower().strip()
 
         if not q or SAPAAN.match(rendah):
-            return Jawaban("SAPA", f"Halo, {profil.nama}! Silakan tanya soal akademik, UKT, beasiswa, layanan, "
-                                   "atau lomba di kampus.", jejak=jejak + ["Aksi: SAPA"])
+            return Jawaban("SAPA", f"Halo, {profil.nama}! Mau tanya apa? Aku bisa bantu soal akademik, UKT, "
+                                   "beasiswa, layanan, atau lomba di kampus.", jejak=jejak + ["Aksi: SAPA"])
         if DETAIL.match(rendah) and konteks in self.per_id:
             d = self.per_id[konteks]
-            return Jawaban("DETAIL", "Berikut isi lengkapnya:",
+            return Jawaban("DETAIL", "Ini isi lengkapnya:",
                            [self._butir(d, profil, hari_ini, k=99)], jejak=jejak + [f"Aksi: DETAIL {konteks}"])
         if TERIMA_KASIH.search(rendah) and len(kata(rendah)) <= 4:
             return Jawaban("SAPA", "Sama-sama! Semoga kuliahnya lancar.", jejak=jejak + ["Aksi: SAPA"])
@@ -277,7 +277,7 @@ class CampusAgent:
             layak = [d for d in self.docs if not self.kendala(d, profil) and self.status(d, hari_ini) != "tutup"]
             segera = {"berlangsung": 1.0, "akan datang": 1.0, "tetap": 0.0}
             layak.sort(key=lambda d: -(self.cocok_profil(d, profil) + segera[self.status(d, hari_ini)]))
-            return Jawaban("REKOMENDASI", "Informasi yang paling relevan dengan profil Anda:",
+            return Jawaban("REKOMENDASI", "Ini yang paling relevan buat kamu:",
                            [self._butir(d, profil, hari_ini) for d in layak[:4]],
                            jejak=jejak + ["Aksi: REKOMENDASI berdasarkan profil"])
 
@@ -291,16 +291,16 @@ class CampusAgent:
         isi = [w for w in kata(q) if w not in STOPWORD]
         topik = [d for d, s in hasil if s >= teratas - 2 * self.RENTANG]
         if len(isi) == 1 and isi[0] in self.kosakata and len(topik) >= 2:
-            return Jawaban("TANYA_BALIK", f"Topik “{isi[0]}” cukup luas. Mana yang Anda maksud?",
+            return Jawaban("TANYA_BALIK", f"Topik “{isi[0]}” cukup luas. Kamu cari yang mana?",
                            pilihan=[d["judul"] for d in topik[:4]], jejak=jejak + ["Aksi: TANYA_BALIK"])
         if self.AMBANG_RAGU <= teratas < self.AMBANG:
-            return Jawaban("KONFIRMASI", "Saya kurang yakin. Mungkin yang Anda maksud salah satu dari ini?",
+            return Jawaban("KONFIRMASI", "Aku kurang yakin. Mungkin maksudmu salah satu dari ini?",
                            pilihan=[d["judul"] for d, _ in hasil[:3]], jejak=jejak + ["Aksi: KONFIRMASI"])
         if teratas < self.AMBANG_RAGU:
-            return Jawaban("TIDAK_DITEMUKAN", "Maaf, saya tidak menemukan informasi itu di data kampus yang saya "
-                           "miliki. Silakan hubungi jurusan atau cek https://if.uinsgd.ac.id/.",
+            return Jawaban("TIDAK_DITEMUKAN", "Maaf, aku belum punya info itu di data kampus. "
+                           "Coba tanya jurusan atau cek https://if.uinsgd.ac.id/.",
                            jejak=jejak + ["Aksi: TIDAK_DITEMUKAN"])
         utama = hasil[0][0]
         terkait = [d["judul"] for d, s in hasil[1:4] if s >= self.AMBANG and s >= teratas - 2 * self.RENTANG]
-        return Jawaban("CARI_RINGKAS", "Berikut ringkasannya:", [self._butir(utama, profil, hari_ini, q)],
+        return Jawaban("CARI_RINGKAS", "Ini ringkasannya:", [self._butir(utama, profil, hari_ini, q)],
                        pilihan=terkait, jejak=jejak + [f"Aksi: CARI_RINGKAS {utama['id']}"])

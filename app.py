@@ -1,13 +1,28 @@
 from datetime import datetime, timedelta, timezone
+from html import escape
+from pathlib import Path
 
 import streamlit as st
 
 from agent import CampusAgent, Profil
 
+IKON = {"akademik": "📚", "beasiswa": "🎁", "keuangan": "💸", "layanan": "📄", "lomba": "🏆"}
+PRODI = {"informatika": "Informatika", "lainnya": "Prodi lain"}
+# Tombol cepat di halaman depan: kunci warna, ikon, pertanyaan
+UBIN = [("keuangan", "💸", "Kapan bayar UKT semester genap?"),
+        ("akademik", "🧳", "Aku udah bisa ambil KP belum?"),
+        ("beasiswa", "🎁", "Lagi ada beasiswa apa?"),
+        ("lomba", "🏆", "Apa itu GEMASTIK?"),
+        ("layanan", "📄", "Cara bikin surat keterangan aktif kuliah"),
+        ("kamu", "✨", "Info penting buat aku")]
+# Warna catatan mengikuti simbol di awal teksnya
+CATATAN = {"✅": "oke", "⚠": "belum", "⏰": "lewat"}
+
 st.set_page_config(page_title="CampusInfo Agent", page_icon="🎓")
+st.html(Path(__file__).with_name("gaya.css"))
 
 
-@st.cache_resource(show_spinner="Memuat model bahasa...")
+@st.cache_resource(show_spinner="Sebentar, asistennya lagi siap-siap...")
 def muat_agent():
     return CampusAgent()
 
@@ -15,67 +30,79 @@ def muat_agent():
 agent = muat_agent()
 
 with st.sidebar:
-    st.header("Profil mahasiswa")
-    nama = st.text_input("Nama", "Mahasiswa", max_chars=40)
-    prodi = st.selectbox("Program studi", ["informatika", "lainnya"], format_func=str.title)
+    kartu = st.container()
+    nama = st.text_input("Nama panggilan", placeholder="Siapa namamu?", max_chars=20).strip()
     semester = st.number_input("Semester", 1, 14, 5)
-    ipk = st.number_input("IPK", 0.0, 4.0, 3.0, 0.05)
-    minat = st.multiselect("Minat", ["akademik", "beasiswa", "keuangan", "layanan", "lomba"], format_func=str.title,
-                           placeholder="Pilih minat")
-    hari_ini = st.date_input("Tanggal acuan", datetime.now(timezone(timedelta(hours=7))).date())  # WIB
-    lihat_jejak = st.toggle("Tampilkan proses agent")
-    if st.button("Hapus percakapan"):
-        st.session_state.clear()
+    prodi = st.segmented_control("Program studi", PRODI, default="informatika", required=True, format_func=PRODI.get)
+    minat = st.pills("Lagi tertarik sama apa?", IKON, selection_mode="multi",
+                     format_func=lambda k: f"{IKON[k]} {k.title()}")
+    lihat_jejak = st.toggle("Intip cara kerjanya")
+    if st.button("Mulai obrolan baru", icon="🔄"):
+        for k in ("riwayat", "konteks", "kirim"):
+            st.session_state.pop(k, None)
         st.rerun()
-    st.caption("Profil dan percakapan tidak disimpan. Semuanya hilang saat halaman ditutup atau dimuat ulang.")
+    with st.expander("Opsi lain"):
+        hari_ini = st.date_input("Anggap hari ini tanggal", datetime.now(timezone(timedelta(hours=7))).date())  # WIB
+    st.caption("Profil dan obrolanmu tidak disimpan. Semuanya hilang saat halaman ditutup atau dimuat ulang.")
+    stiker = f'<div class="minat">{" ".join(IKON[m] for m in minat)}</div>' if minat else ""
+    kartu.html(f"""<div class="kartu-profil"><div class="nama">{escape(nama) or "Halo, kamu!"}</div>
+        <div class="info">{PRODI[prodi]}, semester {semester}</div>{stiker}</div>""")
 
-profil = Profil(nama, prodi, int(semester), float(ipk), minat)
+profil = Profil(nama or "kamu", prodi, int(semester), minat)
 riwayat = st.session_state.setdefault("riwayat", [])
-
-st.title("🎓 CampusInfo Agent")
-st.caption("Pencarian dan peringkasan informasi kampus UIN Sunan Gunung Djati Bandung. "
-           "Proyek tugas kuliah, bukan layanan resmi kampus. Selalu cek ulang ke sumber resmi.")
+KETIK = {"placeholder": "Ketik pertanyaanmu di sini", "max_chars": 300}
+PENAFIAN = "Proyek tugas kuliah, bukan layanan resmi kampus. Selalu cek ulang ke sumber resminya, ya."
 
 
 def tampilkan(jwb, nomor):
     st.write(jwb.teks)
-    for b in jwb.hasil:
-        with st.container(border=True):
-            st.markdown(f"**{b['judul']}**")
+    for i, b in enumerate(jwb.hasil):
+        with st.container(key=f"kartu-{nomor}-{i}"):
+            st.html(f"""<span class="stiker" style="background:var(--{b['kategori']})">{IKON[b['kategori']]}
+                {b['kategori'].title()}</span><div class="judul-kartu">{escape(b['judul'])}</div>""")
             st.write(b["ringkasan"])
-            for c in b["catatan"]:
-                st.write(c)
+            for k, c in enumerate(b["catatan"]):
+                with st.container(key=f"catatan-{CATATAN.get(c[0], 'jadwal')}-{nomor}-{i}-{k}"):
+                    st.write(c)
             if b["isi"] != b["ringkasan"]:
-                with st.expander("Isi lengkap"):
+                with st.expander("Baca lengkapnya"):
                     st.write(b["isi"])
             st.caption(f"Sumber: [{b['dokumen']}]({b['sumber']}) · tahun {b['tahun']}")
     if jwb.pilihan:
         if jwb.hasil:
-            st.caption("Informasi terkait:")
-        for i, p in enumerate(jwb.pilihan):
-            if st.button(p, key=f"pilih-{nomor}-{i}"):
-                st.session_state.kirim = p
+            st.caption("Mungkin kamu juga butuh:")
+        with st.container(horizontal=True):
+            for i, p in enumerate(jwb.pilihan):
+                if st.button(p, key=f"pilih-{nomor}-{i}"):
+                    st.session_state.kirim = p
     if lihat_jejak:
-        with st.expander("Proses agent", expanded=True):
+        with st.expander("Cara kerjanya", expanded=True):
             for j in jwb.jejak:
                 st.text(j)
 
 
+if riwayat:
+    st.html(f'<div class="merek">CampusInfo Agent 🎓</div><p class="penafian">{PENAFIAN}</p>')
+else:
+    st.html(f"""<h1 class="judul-besar">Capek scroll grup angkatan? <mark>Tanya aja di sini.</mark></h1>
+        <p class="pengantar">Info kampus UIN Bandung, diringkas dan dicocokkan sama semestermu.</p>""")
+    ketikan = st.container().chat_input(key="ketik-awal", **KETIK)  # di dalam wadah agar tidak menempel di bawah
+    with st.container(key="ubin"):
+        for kunci, ikon, tanya in UBIN:
+            if st.button(tanya, key=f"ubin-{kunci}", icon=ikon):
+                st.session_state.kirim = tanya
+    st.html(f'<p class="penafian">{PENAFIAN}</p>')
+
 for n, (peran, isi) in enumerate(riwayat):
-    with st.chat_message(peran):
-        if peran == "user":
+    if peran == "user":
+        with st.container(key=f"tanya-{n}"):
             st.write(isi)
-        else:
+    else:
+        with st.chat_message("assistant", avatar="🎓"):
             tampilkan(isi, n)
 
-if not riwayat:
-    st.write("Atur profil Anda di panel kiri (di ponsel, ketuk **»** di kiri atas), lalu coba salah satu contoh ini:")
-    for i, c in enumerate(["Kapan bayar UKT semester genap?", "Apakah saya sudah bisa ambil KP?",
-                           "Info penting untuk saya"]):
-        if st.button(c, key=f"contoh-{i}"):
-            st.session_state.kirim = c
-
-ketikan = st.chat_input("Tulis pertanyaan Anda", max_chars=300)
+if riwayat:
+    ketikan = st.chat_input(key="ketik", **KETIK)
 pertanyaan = ketikan or st.session_state.pop("kirim", None)
 if pertanyaan:
     jwb = agent.jawab(pertanyaan, profil, hari_ini, st.session_state.get("konteks"))

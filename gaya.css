@@ -1,0 +1,169 @@
+/* Warna: kobalt dan limau sebagai warna utama, lalu satu warna untuk tiap kategori informasi. */
+:root {
+  --tinta: #10123a;
+  --kobalt: #2a3bff;
+  --limau: #d7f94b;
+  --akademik: #c9d3ff;
+  --beasiswa: #ffe07a;
+  --keuangan: #a9f0cf;
+  --layanan: #ffc4dc;
+  --lomba: #ffc79a;
+}
+
+.block-container { padding-top: 4.5rem; }
+
+/* ---------- Halaman depan ---------- */
+.judul-besar {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0 0 0.9rem;
+}
+.judul-besar mark {
+  background: var(--limau);
+  color: var(--tinta);
+  padding: 0.02em 0.18em 0.06em;
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.pengantar { font-size: 1.08rem; line-height: 1.55; max-width: 34em; margin: 0; }
+.merek { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 1.25rem; }
+.penafian { font-size: 0.85rem; line-height: 1.5; color: #4c5080; margin: 0; }
+
+.st-key-ubin {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 0.8rem 0 0.4rem;
+}
+.st-key-ubin > div, .st-key-ubin .stButton { width: 100%; height: 100%; }
+.st-key-ubin button {
+  width: 100%;
+  height: 100%;
+  min-height: 8.2rem;
+  padding: 1rem;
+  border: 0;
+  border-radius: 22px;
+  color: var(--tinta);
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+.st-key-ubin button:hover { transform: translateY(-3px) rotate(-1deg); color: var(--tinta); }
+.st-key-ubin button:active { transform: scale(0.98); }
+.st-key-ubin button > div { width: 100%; height: 100%; justify-content: flex-start; align-items: flex-start; }
+.st-key-ubin button > div > span { flex-direction: column; align-items: flex-start; gap: 0.7rem; }
+.st-key-ubin button span:has(> [data-testid="stIconEmoji"]) { width: auto; height: auto; margin: 0; }
+.st-key-ubin button [data-testid="stIconEmoji"] { width: auto; height: auto; font-size: 1.9rem; line-height: 1.1; }
+.st-key-ubin button p { font-weight: 700; font-size: 0.98rem; line-height: 1.35; white-space: normal; }
+
+.st-key-ubin-keuangan button { background: var(--keuangan); }
+.st-key-ubin-akademik button { background: var(--akademik); }
+.st-key-ubin-beasiswa button { background: var(--beasiswa); }
+.st-key-ubin-lomba button { background: var(--lomba); }
+.st-key-ubin-layanan button { background: var(--layanan); }
+.st-key-ubin-kamu button { background: var(--limau); }
+
+/* ---------- Percakapan ---------- */
+[class*="st-key-tanya-"] [data-testid="stMarkdown"] {
+  width: fit-content !important;
+  max-width: 85%;
+  margin-left: auto;
+  background: var(--kobalt);
+  color: #fff;
+  padding: 0.7rem 1.1rem;
+  border-radius: 22px 22px 6px 22px;
+  overflow-wrap: anywhere;
+}
+[data-testid="stChatMessage"] { background: transparent; padding: 0; gap: 0.8rem; }
+[data-testid="stChatMessage"] > [aria-hidden="true"]:first-child { background: var(--limau); border: 0; border-radius: 50%; }
+
+[class*="st-key-kartu-"] {
+  background: #fff;
+  border: 0;
+  border-radius: 24px;
+  padding: 1.2rem 1.3rem;
+  box-shadow: 0 1px 0 #d5d9f7, 0 10px 30px -18px rgb(16 18 58 / 35%);
+}
+.stiker {
+  display: inline-block;
+  padding: 0.22rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--tinta);
+  transform: rotate(-2deg);
+}
+.judul-kartu { font-weight: 800; font-size: 1.15rem; line-height: 1.3; margin: 0.55rem 0 0; }
+
+.block-container [data-testid="stCaptionContainer"] { color: #4c5080; opacity: 1; }
+
+[class*="st-key-catatan-"] { padding: 0.6rem 0.9rem; border-radius: 14px; font-weight: 600; }
+[class*="st-key-catatan-"] p { line-height: 1.45; }
+[class*="st-key-catatan-oke"] { background: #dcf9ea; }
+[class*="st-key-catatan-belum"] { background: #ffe9ad; }
+[class*="st-key-catatan-lewat"] { background: #ffdbe0; }
+[class*="st-key-catatan-jadwal"] { background: #e4e8ff; }
+
+[class*="st-key-pilih-"] button { background: #fff; border: 2px solid var(--kobalt); color: var(--kobalt); text-align: left; }
+[class*="st-key-pilih-"] button p { font-weight: 700; white-space: normal; }
+[class*="st-key-pilih-"] button:hover { background: var(--kobalt); color: #fff; }
+
+/* ---------- Kartu profil di panel samping ---------- */
+.kartu-profil {
+  position: relative;
+  background: var(--limau);
+  color: var(--tinta);
+  border-radius: 24px;
+  padding: 2.1rem 1.2rem 1.2rem;
+}
+.kartu-profil::before {            /* lubang gantungan kartu */
+  content: "";
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  width: 3.2rem;
+  height: 0.6rem;
+  border-radius: 99px;
+  background: var(--kobalt);
+  transform: translateX(-50%);
+}
+.kartu-profil .nama {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.kartu-profil .info { font-weight: 600; margin-top: 0.35rem; }
+.kartu-profil .minat { font-size: 1.5rem; margin-top: 0.6rem; line-height: 1.2; }
+
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #fff; opacity: 0.88; }
+
+[data-testid="stSidebarCollapseButton"] { visibility: visible !important; }
+[data-testid="stSidebarCollapseButton"] * { color: #fff; }
+
+/* Tombol pembuka panel diberi nama supaya mudah ditemukan di ponsel */
+[data-testid="stExpandSidebarButton"] {
+  background: var(--limau);
+  color: var(--tinta);
+  border-radius: 999px;
+  width: auto;
+  padding: 0.4rem 0.9rem;
+}
+[data-testid="stExpandSidebarButton"]::after { content: "Profil kamu"; font-weight: 700; font-size: 0.9rem; margin-left: 0.3rem; }
+
+button:focus-visible { outline: 3px solid var(--kobalt); outline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .st-key-ubin { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-key-ubin button { min-height: 7.4rem; padding: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-key-ubin button, .st-key-ubin button:hover { transition: none; transform: none; }
+}
